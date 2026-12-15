@@ -1,0 +1,29 @@
+:root { --ink: #7a4a5c; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1015; }
+#cam, #stage { position: fixed; inset: 0; width: 100%; height: 100%; }
+#cam { object-fit: cover; }
+#stage canvas { display: block; width: 100%; height: 100%; }
+#endtext {
+  position: fixed; left: 50%; top: 22%; margin: 0; width: 92vw; text-align: center; transform: translateX(-50%); opacity: 0; pointer-events: none;
+  font-family: "Cormorant Garamond", "Playfair Display", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+  font-size: clamp(18px, 4.6vw, 40px); letter-spacing: .26em; font-weight: 500; line-height: 1.5; color: #fff;
+  text-shadow: 0 0 16px rgba(150,60,95,.85), 0 0 4px rgba(120,40,70,.8);
+}
+#hint, #debug {
+  position: fixed; left: 50%; transform: translateX(-50%); margin: 0; max-width: 90vw; text-align: center; pointer-events: none;
+  font: 500 14px/1.6 "Hiragino Sans", "Yu Gothic", "Helvetica Neue", Arial, sans-serif; color: var(--ink);
+  background: rgba(255,255,255,.82); backdrop-filter: blur(6px); border-radius: 14px; padding: 8px 16px;
+}
+#hint { top: calc(16px + env(safe-area-inset-top, 0px)); }
+#hint:empty, #debug:empty { display: none; }
+#debug { top: calc(70px + env(safe-area-inset-top, 0px)); font: 12px/1.5 ui-monospace, monospace; text-align: left; white-space: pre; }
+.ui { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 12px; }
+button {
+  font: 600 14px/1 "Helvetica Neue", Arial, "Hiragino Sans", sans-serif; letter-spacing: .08em; color: var(--ink);
+  background: rgba(255,255,255,.8); backdrop-filter: blur(6px); border: 1px solid rgba(190,110,140,.55);
+  border-radius: 999px; padding: 13px 24px; min-width: 104px; cursor: pointer;
+}
+button:focus-visible { outline: 2px solid #c8728f; outline-offset: 3px; }
+button:disabled { opacity: .45; cursor: default; }
+button.ready { box-shadow: 0 0 16px rgba(240,130,170,.9); }

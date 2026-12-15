@@ -1,0 +1,77 @@
+import './style.css';
+import { CraneFlock } from './CraneFlock.js';
+import { startCamera } from './ar/camera.js';
+import { createDetector, detectSheet, sheetPose, measureRed } from './ar/marker.js';
+
+/* Flow: find the sheet -> wait for a red crane in the blank square (held for 0.5 s) -> play -> wait until it is taken away.
+   URL options: ?debug (show numbers)  ?red=0.05 (red-area threshold, default 0.07) */
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const ON = Number(q.get('red')) || 0.07, OFF = 0.03, HOLD = 500, DEBUG = q.has('debug');
+const video = $('cam'), det = $('det'), dctx = det.getContext('2d', { willReadFrequently: true });
+const hint = $('hint'), dbg = $('debug'), replayBtn = $('replay'), pauseBtn = $('pause');
+const MSG = { searching: '台紙の四隅の黒い四角をカメラに映してください', waiting: '台紙の中央に、赤い折り鶴を置いてください', checking: '折り鶴を確認しています…' };
+
+let state = 'searching', seenAt = 0, redSince = 0, clearSince = 0, hasCamera = false, ms = 0;
+const setHint = (m) => { hint.textContent = m; };
+
+const anim = new CraneFlock($('stage'), {
+  ar: true, autoStart: false, transparent: true, endEl: $('endtext'),
+  heroColor: '#e8503f',                                  // the first crane is red, like the real one
+  onEnd: () => { state = 'done'; clearSince = 0; pauseBtn.disabled = true; replayBtn.classList.add('ready'); },
+});
+
+function play() {
+  state = 'playing'; setHint(''); anim.begin();
+  pauseBtn.disabled = false; pauseBtn.textContent = 'Pause'; replayBtn.classList.remove('ready');
+}
+function reset(to) { anim.abort(); state = to; redSince = clearSince = 0; setHint(MSG[to] || ''); pauseBtn.disabled = true; replayBtn.classList.remove('ready'); }
+
+replayBtn.addEventListener('click', play);
+pauseBtn.addEventListener('click', () => { pauseBtn.textContent = anim.toggle() ? 'Resume' : 'Pause'; });
+
+// camera pixels (video is shown with object-fit: cover) -> screen position/size for the effect
+function toScreen(p, dw, dh) {
+  const W = innerWidth, H = innerHeight, s = Math.max(W / dw, H / dh), x = p.cx * s + (W - dw * s) / 2, y = p.cy * s + (H - dh * s) / 2;
+  return { nx: (x / W) * 2 - 1, ny: -((y / H) * 2 - 1), size: (p.widthPx * s) / W };
+}
+
+const detector = createDetector();
+function tick(now) {
+  if (video.readyState < 2 || !video.videoWidth) return;
+  const dw = 640, dh = Math.round((640 * video.videoHeight) / video.videoWidth);
+  if (det.width !== dw || det.height !== dh) { det.width = dw; det.height = dh; }
+  dctx.drawImage(video, 0, 0, dw, dh);
+  const img = dctx.getImageData(0, 0, dw, dh), t0 = performance.now();
+  const res = detectSheet(detector, img);
+  let red = 0;
+  if (res) { seenAt = now; red = measureRed(res.H, img).red; anim.setAnchor(toScreen(sheetPose(res.H), dw, dh)); }
+  ms = performance.now() - t0;
+  const lost = now - seenAt > 800;
+
+  if (state === 'searching') { if (res) { state = 'waiting'; setHint(MSG.waiting); } }
+  else if (state === 'waiting') {
+    if (lost) reset('searching');
+    else if (res && red > ON) {
+      redSince ||= now; setHint(MSG.checking);
+      if (now - redSince >= HOLD) play();
+    } else { redSince = 0; setHint(MSG.waiting); }
+  } else if (state === 'playing') {
+    if (lost && now - seenAt > 2500 && anim.t < 8.5) reset('searching');   // sheet lost before the flock took off
+  } else if (state === 'done') {
+    if (lost || (res && red < OFF)) { clearSince ||= now; if (now - clearSince > 1000) reset(lost ? 'searching' : 'waiting'); }
+    else clearSince = 0;
+  }
+  if (DEBUG) dbg.textContent = `state ${state}\nsheet ${res ? res.markers + ' markers, err ' + res.err.toFixed(1) : '-'}\nred ${red.toFixed(3)} (on ${ON})\ndetect ${ms.toFixed(0)} ms`;
+}
+
+(async () => {
+  try { await startCamera(video); hasCamera = true; setHint(MSG.searching); }
+  catch { setHint('カメラを使えません(HTTPSとカメラの許可を確認)。画面をタップすると演出だけ確認できます'); }
+  if (hasCamera) { let last = 0; const loop = (now) => { requestAnimationFrame(loop); if (now - last > 90) { last = now; tick(now); } }; requestAnimationFrame(loop); }
+  $('stage').addEventListener('pointerdown', (e) => {                    // demo without camera/sheet: tap to play there
+    if (hasCamera) return;
+    anim.setAnchor({ nx: (e.clientX / innerWidth) * 2 - 1, ny: -((e.clientY / innerHeight) * 2 - 1), size: 0.45 }); play();
+  });
+})();
+window.anim = anim;
