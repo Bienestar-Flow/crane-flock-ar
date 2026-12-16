@@ -71,6 +71,16 @@ function preview() {                                       // tuning mode: see c
   document.body.classList.add('preview');
   setHint('プレビュー: Space=一時停止 / R=最初から / ←→=1秒移動 / URLに &t=9 で9秒地点から');
   anim.setAnchor({ nx: 0, ny: 0, size: 0.45 });
+  if (DEBUG) {                                             // ?preview&debug: time, number of visible cranes, frame rate
+    let frames = 0, since = performance.now();
+    const loop = (now) => {
+      requestAnimationFrame(loop); frames++;
+      if (now - since < 500) return;
+      const fps = (frames * 1000) / (now - since); frames = 0; since = now;
+      dbg.textContent = `time ${anim.t.toFixed(1)} / 15 s${anim.paused ? '  (paused)' : ''}\ncranes ${anim.cranes.filter((c) => c.obj.visible).length} / ${anim.cranes.length}\nfps ${fps.toFixed(0)}`;
+    };
+    requestAnimationFrame(loop);
+  }
   const t0 = Number(q.get('t')) || 0;
   if (t0 > 0) { anim.seek(t0); pauseBtn.disabled = false; } else play();
   addEventListener('keydown', (e) => {
