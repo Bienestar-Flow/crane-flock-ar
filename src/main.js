@@ -11,7 +11,7 @@ const $ = (id) => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const ON = Number(q.get('red')) || 0.07, OFF = 0.03, HOLD = 500, DEBUG = q.has('debug');
 const video = $('cam'), det = $('det'), dctx = det.getContext('2d', { willReadFrequently: true });
-const hint = $('hint'), dbg = $('debug'), replayBtn = $('replay'), pauseBtn = $('pause');
+const hint = $('hint'), dbg = $('debug'), cameraStartBtn = $('camera-start'), replayBtn = $('replay'), pauseBtn = $('pause');
 const MSG = { searching: '台紙の四隅の黒い四角をカメラに映してください', waiting: '台紙の中央に、赤い折り鶴を置いてください', checking: '折り鶴を確認しています…' };
 
 let state = 'searching', seenAt = 0, redSince = 0, clearSince = 0, hasCamera = false, ms = 0;
@@ -39,6 +39,15 @@ function toScreen(p, dw, dh) {
 }
 
 const detector = createDetector();
+let last = 0;
+function startDetection() {
+  const loop = (now) => {
+    requestAnimationFrame(loop);
+    if (now - last > 90) { last = now; tick(now); }
+  };
+  requestAnimationFrame(loop);
+}
+
 function tick(now) {
   if (video.readyState < 2 || !video.videoWidth) return;
   const dw = 640, dh = Math.round((640 * video.videoHeight) / video.videoWidth);
@@ -91,11 +100,44 @@ function preview() {                                       // tuning mode: see c
   });
 }
 
+function cameraErrorMessage(error) {
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    return 'カメラを使うにはHTTPS対応のSafariまたはChromeで開いてください。';
+  }
+  const messages = {
+    NotAllowedError: 'カメラが許可されていません。ブラウザのサイト設定でカメラを許可してください。',
+    NotFoundError: 'この端末でカメラが見つかりませんでした。',
+    NotReadableError: 'カメラを他のアプリが使用中の可能性があります。他のアプリを閉じて再試行してください。',
+    AbortError: 'カメラを開始できませんでした。もう一度お試しください。',
+  };
+  return messages[error.name] || `カメラを起動できません (${error.name || '不明なエラー'})。Safari/Chromeで開き直すか、カメラの許可を確認してください。`;
+}
+
+let cameraStarting = false;
+async function requestCamera() {
+  if (cameraStarting || hasCamera) return;
+  cameraStarting = true;
+  cameraStartBtn.disabled = true;
+  setHint('カメラを起動しています…');
+  try {
+    await startCamera(video);
+    hasCamera = true;
+    cameraStartBtn.hidden = true;
+    setHint(MSG.searching);
+    startDetection();
+  } catch (error) {
+    cameraStartBtn.hidden = false;
+    setHint(`${cameraErrorMessage(error)}「カメラを起動」をタップして再試行してください。`);
+  } finally {
+    cameraStarting = false;
+    cameraStartBtn.disabled = false;
+  }
+}
+
 (async () => {
   if (q.has('preview')) return preview();
-  try { await startCamera(video); hasCamera = true; setHint(MSG.searching); }
-  catch { setHint('カメラを使えません(HTTPSとカメラの許可を確認)。画面をタップすると演出だけ確認できます'); }
-  if (hasCamera) { let last = 0; const loop = (now) => { requestAnimationFrame(loop); if (now - last > 90) { last = now; tick(now); } }; requestAnimationFrame(loop); }
+  cameraStartBtn.addEventListener('click', requestCamera);
+  await requestCamera();
   $('stage').addEventListener('pointerdown', (e) => {                    // demo without camera/sheet: tap to play there
     if (hasCamera) return;
     anim.setAnchor({ nx: (e.clientX / innerWidth) * 2 - 1, ny: -((e.clientY / innerHeight) * 2 - 1), size: 0.45 }); play();

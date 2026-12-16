@@ -12,9 +12,10 @@
   <div id="stage"></div>
   <canvas id="det" hidden></canvas>
   <p id="endtext">LET YOUR DREAMS TAKE FLIGHT.</p>
-  <p id="hint">カメラを準備しています…</p>
+  <p id="hint" aria-live="polite">カメラを準備しています…</p>
   <p id="debug"></p>
   <nav class="ui">
+    <button id="camera-start" type="button" hidden>カメラを起動</button>
     <button id="replay" type="button">Replay</button>
     <button id="pause" type="button" disabled>Pause</button>
   </nav>
