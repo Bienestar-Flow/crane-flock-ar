@@ -5,7 +5,7 @@ import sharp from 'sharp';
 import { SHEET, createDetector, detectSheet, mapPoint, sheetPose, measureRed } from '../src/ar/marker.js';
 
 const PPM = 4;                                                                         // texture pixels per mm
-const svg = fs.readFileSync('public/marker/crane-sheet-A4.svg');
+const svg = fs.readFileSync('tools/reference-sheet.svg');
 const tex = await sharp(svg, { density: PPM * 25.4 }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
 const TW = tex.info.width, TH = tex.info.height;
 console.log('texture', TW, TH);

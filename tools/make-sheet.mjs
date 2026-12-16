@@ -29,4 +29,6 @@ ${markers}
 </svg>`;
 fs.mkdirSync('public/marker', { recursive: true });
 fs.writeFileSync('public/marker/crane-sheet-A4.svg', svg);
+fs.mkdirSync('tools', { recursive: true });
+fs.writeFileSync('tools/reference-sheet.svg', svg);   // used by tools/test-detect.mjs
 console.log('wrote public/marker/crane-sheet-A4.svg');

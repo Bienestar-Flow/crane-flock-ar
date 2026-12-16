@@ -7,7 +7,8 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "sheet": "node tools/make-sheet.mjs"
+    "sheet": "node tools/make-sheet.mjs",
+    "template": "node tools/make-markers-only.mjs"
   },
   "dependencies": {
     "three": "^0.160.0"

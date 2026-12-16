@@ -25,3 +25,9 @@ Keys: Space pause, R restart, Left/Right jump 1 s.
 Push to the `main` branch of a public repository, then Settings > Pages > Source: **GitHub Actions**.
 The workflow in `.github/workflows/deploy.yml` builds with `BASE_PATH=/<repository-name>/` and publishes `dist`.
 The sheet is served at `<site>/marker/crane-sheet-A4.pdf`.
+
+## Designing your own sheet (Canva etc.)
+`npm run template` writes `template/crane-markers-only-A4.png|svg` (the four markers on A4, transparent elsewhere) and
+`template/crane-markers-guide-A4.png` (overlay showing what must stay clear). Place the markers layer on top of your design at
+full-page size (A4, 0/0), delete the guide before exporting, then put the exported PDF/PNG in `public/marker/`.
+No code change is needed while the marker layout stays the same. `tools/make-sheet.mjs` is only needed to regenerate the default sheet.
