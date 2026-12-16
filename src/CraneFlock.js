@@ -63,6 +63,13 @@ export class CraneFlock {
   get isActive() { return this.active; }
   /* nx, ny: -1..1 on screen (y up); size: width of the place-the-crane area as a fraction of the screen width */
   setAnchor(a) { Object.assign(this._anchor, a); }
+  /* Jump to `sec` seconds: replays from 0 in fixed steps without drawing (used by the preview mode). Keeps the paused state. */
+  seek(sec) {
+    const keep = this.paused, target = Math.min(DURATION, Math.max(0, sec)), step = 1 / 60;
+    this.replay(); let t = 0;
+    while (t < target) { t = Math.min(target, t + step); this.t = t; this._frameWorld(step); this._frameTimeline(t, step); }
+    this.tw += target; this.ended = target >= DURATION; this.paused = keep;
+  }
   pause() { this.paused = true; }
   resume() { this.paused = false; }
   toggle() { if (!this.ended) this.paused = !this.paused; return this.paused; }

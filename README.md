@@ -13,7 +13,15 @@
 URL options: `?debug` shows detection numbers, `?red=0.05` changes the red-area threshold (default 0.07).
 Without a camera, tap the screen to preview the animation.
 
+**Preview for tuning** (no camera, sheet or crane needed): `?preview` plays at once on a pink background, `?preview&t=9` starts at 9 s.
+Keys: Space pause, R restart, Left/Right jump 1 s.
+
 ## Files
 - `src/ar/marker.js`   sheet detection (js-aruco2, vendored in `src/ar/vendor`), homography, red-crane check. Layout numbers (`SHEET`) must match the printed sheet.
 - `src/CraneFlock.js`  the animation (`begin() abort() setAnchor() toggle()`), `src/main.js` the AR flow.
 - `tools/make-sheet.mjs` regenerates the sheet SVG, `tools/test-detect.mjs` tests detection on synthetic images (`node tools/test-detect.mjs`).
+
+## Publishing on GitHub Pages
+Push to the `main` branch of a public repository, then Settings > Pages > Source: **GitHub Actions**.
+The workflow in `.github/workflows/deploy.yml` builds with `BASE_PATH=/<repository-name>/` and publishes `dist`.
+The sheet is served at `<site>/marker/crane-sheet-A4.pdf`.

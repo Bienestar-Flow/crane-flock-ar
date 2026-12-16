@@ -27,3 +27,8 @@ button {
 button:focus-visible { outline: 2px solid #c8728f; outline-offset: 3px; }
 button:disabled { opacity: .45; cursor: default; }
 button.ready { box-shadow: 0 0 16px rgba(240,130,170,.9); }
+
+/* ?preview: pink background instead of the camera */
+body.preview { background: radial-gradient(ellipse 60% 50% at 50% 40%, #fffaf8 0%, #fde9ef 55%, #f5c9d8 100%); }
+.preview #cam { display: none; }
+.preview #endtext { color: #7a4a5c; text-shadow: 0 0 18px rgba(255,255,255,.9); top: 46%; }
